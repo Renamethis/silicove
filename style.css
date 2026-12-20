@@ -18,7 +18,7 @@
 ::selection {background:#9affe5;color:#061a18}
 body,h1,h2,h3,p,ul,ol {margin:0;padding:0}
 a {color:inherit;text-decoration:none}
-a:focus-visible,button:focus-visible {outline:3px solid var(--accent);outline-offset:5px}
+a:focus-visible,button:focus-visible,summary:focus-visible {outline:3px solid var(--accent);outline-offset:5px}
 .icons,.skip {position:absolute}
 .skip {left:15px;top:-200px;z-index:10;background:var(--bg);padding:12px}
 .skip:focus {top:15px}
@@ -70,6 +70,25 @@ h2 {font-size:clamp(40px,4.2vw,60px);letter-spacing:-.037em;line-height:1.07;fon
 .flow li::after {position:absolute;content:"";height:1px;background:linear-gradient(90deg,#397768,#223438);top:10px;left:40px;right:0}
 h3 {font-size:22px;letter-spacing:-.022em;font-weight:550;margin-bottom:11px}
 .band {background:linear-gradient(120deg,#0c191d,#0a1015 75%);border-block:1px solid var(--line)}
+.cipher {white-space:nowrap}
+.coverage {border-collapse:collapse;width:100%;margin-top:42px;text-align:left;table-layout:fixed}
+.coverage tr {border-bottom:1px solid #29383e}
+.coverage th,.coverage td {padding:22px 0}
+.coverage th:first-child {width:48%;padding-right:20px}
+.coverage thead th {font:500 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--subtle);padding-block:0 15px}
+.coverage thead th:last-child {color:var(--accent)}
+.coverage tbody th {font-size:19px;line-height:1.28;letter-spacing:-.02em;font-weight:550}
+.coverage th span {display:block;color:var(--subtle);font-size:15px;line-height:1.5;letter-spacing:0;font-weight:400;margin-top:5px}
+.coverage td span {display:flex;align-items:center;gap:12px;color:#c0cbd2;font:500 15px/1.4 var(--mono)}
+.coverage td .encrypted {color:var(--accent)}
+.coverage td svg {width:19px;height:19px}
+.research summary {display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:26px 0 2px;color:var(--accent);font-weight:550;font-size:17px;line-height:1.45;cursor:pointer}
+.research summary::-webkit-details-marker {display:none}
+.research summary::after {content:"+";font:400 25px/1 var(--mono)}
+.research[open] summary::after {content:"−"}
+.research summary:hover {color:#b0f9eb}
+.research>div {display:grid;grid-template-columns:1fr 1fr;gap:6%;margin:32px 0 22px}
+.research>p {font-size:15px;color:#d4dee2;max-width:70em}
 .split {display:grid;grid-template-columns:41% 48%;justify-content:space-between}
 .split .lead {max-width:23em}
 .details h3:not(:first-child) {margin-top:37px}
@@ -78,7 +97,7 @@ p a {color:var(--accent);text-decoration:underline;text-underline-offset:4px;tex
 p a:hover {text-decoration-color:var(--accent)}
 aside {color:#ced8dd;font-size:15px;line-height:1.58;padding:4px 20px;margin-top:34px;border-inline-start:2px solid #63d7bf}
 aside strong {display:block;color:var(--accent);font-size:11px;margin-bottom:7px}
-.contact {scroll-margin-top:20px;justify-content:space-between;gap:40px;padding-block:74px;border-top:1px solid var(--line)}
+.contact {scroll-margin-top:20px;justify-content:space-between;gap:40px;padding-block:74px}
 .contact .button {flex:none}
 .contact p {max-width:39em}
 .contact h2 {font-size:clamp(32px,3.7vw,50px)}
@@ -103,7 +122,7 @@ footer .brand svg {width:22px;height:22px}
   .brand {font-size:22px;gap:8px}
   .brand svg {width:31px;height:31px}
   .contact-link {margin-left:auto;font-size:13px;padding:8px 12px;gap:9px}
-  #menu {width:40px;height:42px;padding:8px;margin:0 -8px 0 12px;cursor:pointer;background:none;border:0;color:white}
+  #menu {width:40px;height:42px;padding:8px;margin:0 0 0 12px;cursor:pointer;background:none;border:0;color:white}
   #menu span {width:22px;height:1.5px;background:currentColor;display:block;margin:6px auto;transition:transform .2s}
   #menu[aria-expanded=true] span:first-child {transform:translateY(3.75px) rotate(45deg)}
   #menu[aria-expanded=true] span+span {transform:translateY(-3.75px) rotate(-45deg)}
@@ -117,6 +136,8 @@ footer .brand svg {width:22px;height:22px}
   .specs {grid-template-columns:repeat(2,1fr);row-gap:24px}
   .specs li:nth-child(odd) {padding:0;border-left:0}
   .flow {gap:24px}
+  .coverage th:first-child {width:44%}
+  .coverage td span {gap:7px;font-size:14px}
   .split {grid-template-columns:42% 52%}
   .lead {font-size:17px}
   p {font-size:15px}
@@ -146,12 +167,32 @@ footer .brand svg {width:22px;height:22px}
   .flow li::before {margin-bottom:13px;font-size:12px}
   .details {margin-top:32px}
   .split .lead {max-width:none}
+  .coverage {margin-top:32px}
+  .coverage th,.coverage td {padding:17px 0}
+  .coverage thead th {font-size:10px;letter-spacing:.055em}
+  .coverage tbody th {font-size:16px}
+  .coverage th span {font-size:13px}
+  .coverage td span {font-size:13px}
+  .coverage td svg {width:16px;height:16px}
+  .research summary {font-size:15px;padding-top:21px}
+  .research>div {grid-template-columns:1fr;gap:22px;margin-top:24px}
   .contact {padding-block:56px;flex-direction:column;align-items:flex-start;gap:26px}
   footer .brand {font-size:13px;gap:7px}
   footer .brand svg {width:21px;height:21px}
   .out {font-size:13px}
 }
+@media(max-width:560px) {
+  nav {height:auto;flex-wrap:wrap;justify-content:flex-start;gap:0 20px;padding:4px 0 12px}
+  nav a {height:38px}
+  .coverage th:first-child {width:40%;padding-right:10px}
+  .coverage th:last-child {width:33%}
+  .coverage thead th {letter-spacing:.01em}
+  .coverage tbody th {font-size:14px}
+  .coverage th span {font-size:12px;line-height:1.4}
+  .coverage td span {flex-direction:column;align-items:flex-start;font-size:clamp(11px,3vw,13px);white-space:nowrap;gap:5px}
+}
 @media(max-width:385px) {
+  .developer {display:none}
   .button,.button.primary {font-size:13px;gap:6px;padding-inline:10px}
   .button svg {width:16px}
   .specs li {font-size:14px}

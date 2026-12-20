@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Silicove Inference — Local AI for Apple silicon</title>
-  <meta name="description" content="A macOS runtime for on-device language models. Explore how Silicove Inference combines Metal acceleration, local communication and a separate worker for each request.">
+  <meta name="description" content="Local AI inference on Apple silicon. See how Silicove uses TLS 1.3 today and plans to protect token IDs and the KV cache in memory.">
   <meta name="theme-color" content="#070b0e">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Silicove Inference">
-  <meta property="og:description" content="Local AI inference on Apple silicon. A look inside the macOS runtime and its security design.">
+  <meta property="og:description" content="On-device Metal inference for macOS. Explore the current security model and plans for in-memory encryption.">
   <meta property="og:url" content="https://renamethis.github.io/silicove/">
   <link rel="canonical" href="https://renamethis.github.io/silicove/">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="site.js"></script>
 </head>
 <body>
@@ -25,6 +25,7 @@
     <symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10.5 5.6L12 13 1.5 7.6 12 2ZM2 12.2 12 17.5 22 12.2M2 16.8 12 22l10-5.2"/></symbol>
     <symbol id="screen" viewBox="0 0 24 24"><rect x="1.5" y="3" width="21" height="15" rx="2"/><path d="M8 21h8m-4-3v3M5 10.5h3l2-4 3.5 8 2-4H19"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7.5 10V6.6a4.5 4.5 0 1 1 9 0V10M12 14.5v3"/></symbol>
+    <symbol id="open-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7.5 10V6.6a4.5 4.5 0 0 1 9 0M12 14.5v3"/></symbol>
     <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.35.96.11-.75.41-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.15c0 .32.21.67.79.56A11.5 11.5 0 0 0 12 .7Z"/></symbol>
   </svg>
   <a class="skip" href="#overview">Skip to content</a>
@@ -34,10 +35,11 @@
       <nav id="links" aria-label="Main navigation">
         <a href="#overview" aria-current="location">Overview</a>
         <a href="#architecture">Architecture</a>
+        <a href="#encryption">Encryption</a>
         <a href="#security">Security</a>
         <a href="#privacy">Privacy</a>
       </nav>
-      <a class="contact-link" href="#contact">Contact developer<svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a class="contact-link" href="#contact"><span>Contact<span class="developer"> developer</span></span><svg aria-hidden="true"><use href="#down"/></svg></a>
       <button id="menu" hidden aria-controls="links" aria-expanded="false" aria-label="Navigation menu"><span></span><span></span></button>
     </div>
   </header>
@@ -47,10 +49,10 @@
         <div class="intro">
           <div class="status"><i></i>In development</div>
           <h1 id="product">Silicove<br><span>Inference</span></h1>
-          <p>Run language models locally on Apple silicon. Each request gets a fresh, sandboxed process with direct access to the Mac’s GPU through Metal.</p>
+          <p>Run language models on your Mac. Each request gets a fresh, sandboxed Metal worker. TLS 1.3 protects your prompt and response as they move between processes.</p>
           <div class="actions">
             <a class="button primary" href="#architecture">How it works<svg aria-hidden="true"><use href="#down"/></svg></a>
-            <a class="button" href="#security"><svg aria-hidden="true"><use href="#shield"/></svg>Security model</a>
+            <a class="button" href="#encryption"><svg aria-hidden="true"><use href="#lock"/></svg>Encryption</a>
           </div>
         </div>
         <img class="stack" alt="" src="stack.svg" width="820" height="700" fetchpriority="high">
@@ -67,12 +69,60 @@
       <h2 id="flow-title">One request, one worker.</h2>
       <p class="lead">Silicove Inference is an independent macOS runtime built on a fork of <a href="https://github.com/incoai/splash">Splash</a>. A private channel connects the app to the inference engine without opening a listening port.</p>
       <ol class="flow">
-        <li><h3>Send a prompt</h3><p>The host app passes a text request to the local gateway over XPC. Both sides authenticate through TLS before exchanging the request.</p></li>
+        <li><h3>Send a prompt</h3><p>The app uses XPC to set up a private connection to the local gateway. They authenticate each other with TLS 1.3 before the app sends your prompt.</p></li>
         <li><h3>Run the model</h3><p>The supervisor verifies the model files and gives a new worker read-only access to the weights. The worker uses Metal to generate the response.</p></li>
         <li><h3>Retire the worker</h3><p>The app can receive text as it’s generated. The supervisor checks that the worker exits before the request completes. The next request starts a new process.</p></li>
       </ol>
     </section>
-    <section id="security" class="band" aria-labelledby="security-title">
+    <section id="encryption" class="band" aria-labelledby="encryption-title">
+      <div class="wrap section">
+        <div class="eyebrow">Encryption</div>
+        <h2 id="encryption-title">When is data encrypted?</h2>
+        <p class="lead">The test build encrypts traffic between the app, gateway and worker. We plan to use <span class="cipher">AES-256-GCM</span> for queued token IDs and the model’s key-value (KV) cache between uses.</p>
+        <table class="coverage" aria-labelledby="encryption-title">
+          <thead>
+            <tr><th scope="col">Request stage</th><th scope="col">Test build</th><th scope="col">Planned design</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Between processes<span>Prompts, token IDs and replies on local connections.</span></th>
+              <td><span class="encrypted"><svg aria-hidden="true"><use href="#lock"/></svg>TLS 1.3</span></td>
+              <td><span class="encrypted"><svg aria-hidden="true"><use href="#lock"/></svg>TLS 1.3</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Queued token IDs<span>The numbers that represent pieces of your text.</span></th>
+              <td><span><svg aria-hidden="true"><use href="#open-lock"/></svg>Plaintext</span></td>
+              <td><span class="encrypted"><svg aria-hidden="true"><use href="#lock"/></svg>AES-256-GCM</span></td>
+            </tr>
+            <tr>
+              <th scope="row">KV cache between uses<span>The model’s working memory of earlier tokens.</span></th>
+              <td><span><svg aria-hidden="true"><use href="#open-lock"/></svg>Plaintext</span></td>
+              <td><span class="encrypted"><svg aria-hidden="true"><use href="#lock"/></svg>AES-256-GCM</span></td>
+            </tr>
+            <tr>
+              <th scope="row">During computation<span>The worker needs readable data to run the model.</span></th>
+              <td><span><svg aria-hidden="true"><use href="#open-lock"/></svg>Plaintext</span></td>
+              <td><span><svg aria-hidden="true"><use href="#open-lock"/></svg>Plaintext</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <details class="research">
+          <summary>How would in-memory encryption work?</summary>
+          <div>
+            <div>
+              <h3>A fresh key for each request</h3>
+              <p>Silicove would encrypt token IDs while the worker starts. A separate component would check the worker and model before releasing the IDs. If it can’t verify either one, the request would stop.</p>
+            </div>
+            <div>
+              <h3>Selective cache decryption</h3>
+              <p>Silicove would decrypt only the cache pages needed for the next GPU operations, check their integrity before use and clear readable copies once the GPU finishes.</p>
+            </div>
+          </div>
+          <p>So far, we’ve measured encryption on synthetic data using the CPU. We still need to test performance and output accuracy during Metal inference.</p>
+        </details>
+      </div>
+    </section>
+    <section id="security" aria-labelledby="security-title">
       <div class="wrap section split">
         <div>
           <div class="eyebrow">Security model</div>
@@ -82,23 +132,25 @@
         <div class="details">
           <h3>Current safeguards</h3>
           <p>The signed test worker uses App Sandbox, Hardened Runtime and library validation. The supervisor checks its identity and monitors its lifetime.</p>
-          <h3>Endpoint Security evaluation</h3>
-          <p>App Sandbox allows some writes inside an app’s own container. We’re evaluating a macOS 27 launcher that could deny file and directory creation, extended attribute changes and attempts to run another executable.</p>
+          <h3>Proposed Endpoint Security launcher</h3>
+          <p>App Sandbox allows some writes inside an app’s own container. We’ve proposed a macOS 27 launcher to restrict file and directory creation, extended attribute changes and attempts to run another executable.</p>
           <p>Only the launcher would use Endpoint Security, scoped to its own process tree. The design excludes system-wide monitoring and collection of activity from unrelated apps.</p>
           <aside><strong>Development status</strong>Containment testing is incomplete. The project is for public test data only. There is no production release or public download.</aside>
         </div>
       </div>
     </section>
-    <section id="privacy" class="wrap section split" aria-labelledby="privacy-title">
-      <div>
-        <div class="eyebrow">Privacy</div>
-        <h2 id="privacy-title">Where data goes.</h2>
-      </div>
-      <div class="details">
-        <h3>In the runtime</h3>
-        <p>Model inference runs on the Mac. It doesn’t require a cloud inference provider. The host app controls how it handles prompts and responses, including any history it keeps. Use public samples while isolation is under review.</p>
-        <h3>On this site</h3>
-        <p>This site has no prompt box, analytics scripts or advertising trackers. GitHub Pages hosts the site and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitor IP addresses</a> for security.</p>
+    <section id="privacy" class="band" aria-labelledby="privacy-title">
+      <div class="wrap section split">
+        <div>
+          <div class="eyebrow">Privacy</div>
+          <h2 id="privacy-title">Where data goes.</h2>
+        </div>
+        <div class="details">
+          <h3>In the runtime</h3>
+          <p>Inference runs on your Mac without a cloud provider. The test worker disables disk caching for KV data. The host app decides whether to save chat history. Use public samples while isolation and memory protection are under review.</p>
+          <h3>On this site</h3>
+          <p>This site has no prompt box, analytics scripts or advertising trackers. GitHub Pages hosts the site and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitor IP addresses</a> for security.</p>
+        </div>
       </div>
     </section>
     <section id="contact" class="wrap contact" aria-labelledby="contact-title">
